@@ -64,10 +64,18 @@
 
   /* Chord buttons: glass tiles with a small star in the corner; the chosen chord becomes a bright star */
   .chordgrid {
-    position: relative; flex: 1 1 0; min-height: 96px; display: grid; gap: 7px; align-content: start;
+    position: relative; flex: 1; min-width: 0; min-height: 0; display: grid; gap: 7px; align-content: start;
     grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: clamp(46px, 15vh, 70px);
-    overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; scrollbar-width: thin; scrollbar-color: var(--edge) transparent;
+    overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; scrollbar-width: none;
   }
+  .chordgrid::-webkit-scrollbar { display: none; }
+  .chordwrap { flex: 1 1 0; min-height: 96px; display: flex; gap: 6px; }
+  .cslide { flex: none; width: 34px; position: relative; touch-action: none; cursor: pointer; }
+  .cslide::before { content: ''; position: absolute; top: 0; bottom: 0; left: 14px; width: 6px; border-radius: 3px; background: var(--edge); }
+  .cslide i { position: absolute; top: 0; left: 3px; width: 28px; height: 44px; border-radius: 14px; background: var(--gold); border: 1px solid #fff4c8; box-sizing: border-box; }
+  .cslide i::after { content: ''; position: absolute; left: 7px; right: 7px; top: 17px; height: 8px; border-block: 2px solid #2a1900; }
+  .cslide b { display: none; position: absolute; right: 40px; top: 4px; padding: 6px 12px; border-radius: 10px; background: var(--gold); color: #2a1900; font: 700 18px var(--font-display); white-space: nowrap; z-index: 8; }
+  .cslide.drag b { display: block; }
   .ck {
     --c: 127, 190, 255;
     position: relative;
@@ -92,17 +100,18 @@
     background: radial-gradient(circle at 50% 35%, #fffbea, #ffe08f 55%, var(--gold-deep));
     border-color: #fff4c8; color: #2a1900;
     box-shadow: 0 0 18px rgba(255, 214, 120, .75), 0 0 44px rgba(255, 214, 120, .28);
-    animation: twinkle 2.6s ease-in-out infinite;
   }
   .ck.on small { color: #7a4a00; }
   .ck.on::after {
+    animation: twinkle 2.6s ease-in-out infinite;
     top: 4px; right: 5px; width: 11px; height: 11px; border-radius: 0; background: #fff; box-shadow: none;
     clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
   }
-  @keyframes twinkle {
-    0%, 100% { box-shadow: 0 0 16px rgba(255, 214, 120, .65), 0 0 40px rgba(255, 214, 120, .22); }
-    50% { box-shadow: 0 0 24px rgba(255, 224, 140, .95), 0 0 56px rgba(255, 214, 120, .38); }
-  }
+  @keyframes twinkle { 50% { opacity: .55; } }
+  .nofx .ck.on { animation: none; }
+  .fxrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 700 13px var(--font-mono); color: var(--ink-soft); }
+  .fxrow button { min-width: 64px; height: 34px; border: 1px solid var(--edge); border-radius: 9px; background: transparent; color: var(--glass-ink); font: 700 15px var(--font-display); }
+  .fxrow button[aria-pressed="true"] { background: var(--gold); color: #2a1900; }
 
   /* Hotbar: the last chords played, newest first */
   .hotbar { flex: none; display: flex; gap: 6px; min-width: 0; }
@@ -203,6 +212,8 @@
     display: flex; flex-direction: column; gap: 10px; padding: 12px;
     background: rgba(12, 17, 52, .94); border: 1px solid var(--edge); border-radius: 14px; box-shadow: 0 12px 32px rgba(0, 0, 0, .65);
   }
+  .settings { max-height: calc(100% - 84px); overflow-y: auto; box-sizing: border-box; }
+  .settings > * { flex: none; }
   .settings[hidden] { display: none; }
   .srow { display: flex; flex-direction: column; gap: 4px; }
   .shead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font: 700 13px var(--font-mono); }
@@ -285,7 +296,8 @@
     html, body { height: auto; min-height: 100%; }
     .app { height: auto; min-height: 100%; grid-template-columns: minmax(0, 1fr); }
     .left { min-height: auto; }
-    .chordgrid { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: 52px; flex: none; height: 60vh; }
+    .chordgrid { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: 52px; }
+    .chordwrap { flex: none; height: 60vh; }
     .ck b { font-size: 17px; }
     .piano { flex: 0 0 110px; }
     .right { height: 340px; }
@@ -344,7 +356,10 @@
 <div class="bgflock" id="bgflock" aria-hidden="true" hidden></div>
 <main class="app">
   <section class="left">
-    <div class="chordgrid" id="chordgrid" role="group" aria-label="Chord buttons"></div>
+    <div class="chordwrap">
+      <div class="chordgrid" id="chordgrid" role="group" aria-label="Chord buttons"></div>
+      <div class="cslide" id="cslide" role="slider" tabindex="0" aria-label="Browse chords" aria-orientation="vertical" aria-valuemin="1"><i id="cthumb"><b id="ctip"></b></i></div>
+    </div>
 
     <div class="hotbar" id="hotbar" role="group" aria-label="Recent chords"></div>
 
@@ -373,6 +388,8 @@
     <canvas id="harpfx" aria-hidden="true"></canvas>
     
     <div class="settings" id="settings" hidden>
+      <div class="fxrow"><span>Particles</span><button id="fxparts" type="button" aria-pressed="true" aria-label="Particles">On</button></div>
+      <div class="fxrow"><span>String vibration</span><button id="fxstr" type="button" aria-pressed="true" aria-label="String vibration">On</button></div>
       <div class="srow">
         <div class="shead"><label for="n">Strings</label><output id="nout" for="n">28</output></div>
         <input id="n" type="range" min="4" max="48" step="1" value="28">
@@ -616,7 +633,7 @@
     return o;
   }
 
-  var st = { syn: P({}), preset: 'Classic', root: 0, ci: IDX[''], page: 0, hold: true, n: 28, fill: 'scale', padLvl: 70, recent: [], strHold: false, angels: false };
+  var st = { syn: P({}), preset: 'Classic', root: 0, ci: IDX[''], page: 0, hold: true, n: 28, fill: 'scale', padLvl: 70, recent: [], strHold: false, angels: false, fxParts: true, fxStr: true };
   try {
     var saved = JSON.parse(localStorage.getItem('omnichord-state-3') || 'null');
     if (saved && saved.root >= 0 && saved.root < 12 && saved.ci >= 0 && saved.ci < CH.length) {
@@ -624,6 +641,8 @@
       st.hold = saved.hold !== false;
       st.strHold = saved.strHold === true;
       st.angels = saved.angels === true;
+      st.fxParts = saved.fxParts !== false;
+      st.fxStr = saved.fxStr !== false;
       if (saved.n >= 4 && saved.n <= 48) st.n = Math.round(saved.n);
       if (saved.fill === 'chord' || saved.fill === 'scale') st.fill = saved.fill;
       if (saved.padLvl >= 0 && saved.padLvl <= 100) st.padLvl = Math.round(saved.padLvl);
@@ -720,6 +739,36 @@
       k.el.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
   }
+  // ---------- Chord slider ----------
+  var cslide = $('cslide'), cthumb = $('cthumb'), ctip = $('ctip'), slideId = null;
+  function rowStep() { return ckBtns[12].el.offsetTop - ckBtns[0].el.offsetTop || 1; }
+  function syncSlide() {
+    var max = chordgrid.scrollHeight - chordgrid.clientHeight;
+    var f = max > 0 ? chordgrid.scrollTop / max : 0;
+    cthumb.style.transform = 'translateY(' + f * Math.max(0, cslide.clientHeight - cthumb.offsetHeight) + 'px)';
+    var rows = ckBtns.length / 12, row = Math.max(0, Math.min(rows - 1, Math.round(chordgrid.scrollTop / rowStep())));
+    var name = ckBtns[row * 12].small.textContent;
+    ctip.textContent = name;
+    cslide.setAttribute('aria-valuemax', rows); cslide.setAttribute('aria-valuenow', row + 1); cslide.setAttribute('aria-valuetext', name);
+  }
+  function slideTo(y) {
+    var r = cslide.getBoundingClientRect(), th = cthumb.offsetHeight;
+    var f = Math.max(0, Math.min(1, (y - r.top - th / 2) / Math.max(1, r.height - th)));
+    chordgrid.scrollTop = f * (chordgrid.scrollHeight - chordgrid.clientHeight);
+    syncSlide();
+  }
+  cslide.addEventListener('pointerdown', function (e) {
+    e.preventDefault(); slideId = e.pointerId; cslide.setPointerCapture(slideId); cslide.classList.add('drag'); slideTo(e.clientY);
+  });
+  cslide.addEventListener('pointermove', function (e) { if (e.pointerId === slideId) slideTo(e.clientY); });
+  cslide.addEventListener('lostpointercapture', function () { slideId = null; cslide.classList.remove('drag'); });
+  cslide.addEventListener('keydown', function (e) {
+    var d = { ArrowUp: -1, ArrowDown: 1, PageUp: -3, PageDown: 3 }[e.key];
+    if (d) { e.preventDefault(); chordgrid.scrollTop += d * rowStep(); }
+  });
+  chordgrid.addEventListener('scroll', syncSlide, { passive: true });
+  if (window.ResizeObserver) new ResizeObserver(syncSlide).observe(chordgrid);
+
   // ---------- Piano ----------
   var PI_LO = 48, PI_HI = 84, BLACK = [1, 3, 6, 8, 10];
   var pkEls = {};
@@ -1214,7 +1263,6 @@
     var l = p.line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
     l.setAttribute('fill', 'none'); l.setAttribute('stroke', p.color); l.setAttribute('stroke-width', '2');
     l.setAttribute('stroke-linejoin', 'round'); l.setAttribute('vector-effect', 'non-scaling-stroke');
-    l.style.filter = 'drop-shadow(0 0 3px ' + p.color + ')';
     p.data = new Array(28).fill(0);
   });
   function monitor() {
@@ -1338,7 +1386,7 @@
   // mode mix). Neighbouring strings nudge each other a little, so a strum sends a ripple through the harp.
   // Stars sit on the chord's strings and ride the vibration; faint lines join them into a constellation.
   var hc = $('harpfx'), hx = hc.getContext('2d'), sc = $('sky'), sx = sc.getContext('2d');
-  var DPR = Math.min(2, window.devicePixelRatio || 1), NM = 5, TWO_PI = Math.PI * 2;
+  var DPR = Math.min(1.5, window.devicePixelRatio || 1), NM = 5, TWO_PI = Math.PI * 2;
   var strs = [], geom = [], parts = [], kinds = [], geomDirty = true;
   var pW = 0, pH = 0, lastTs = 0, running = false, frameN = 0, ybuf = new Float32Array(64);
 
@@ -1363,10 +1411,11 @@
   function modeW(frac, m) { return TWO_PI * Math.min(26, (4.5 + 7 * frac) * m * (1 + 0.02 * m * m)); }
 
   function spawnStar(x, y) {
-    if (parts.length >= 380) return;
+    if (!st.fxParts || parts.length >= MAXP) return;
     var an = Math.random() * TWO_PI, sp = 14 + Math.pow(Math.random(), 1.6) * 150, life = 1.1 + Math.random() * 1.2;
     parts.push({ star: true, x: x + (Math.random() - 0.5) * 8, y: y, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, life: life, max: life, r: 4.5 + Math.random() * 3, col: CUTE_COLS[Math.floor(Math.random() * CUTE_COLS.length)], sw: Math.random() * TWO_PI, trail: [] });
   }
+  var MAXP = 90;
   function emitHeld(dt, n) {
     if (reduce || !st.strHold) return;
     ensureGeom();
@@ -1381,13 +1430,13 @@
     var frac = n > 1 ? i / (n - 1) : 0, rowH = plate.clientHeight / Math.max(1, n);
     var h = Math.min(18, Math.max(5, rowH * 1.4)) * (1 - 0.3 * frac) * (0.5 + vel) * (reduce ? 0.3 : 1);
     var p = Math.min(0.9, Math.max(0.1, isFinite(xf) ? xf : 0.5)), s = strState(i);
-    for (var m = 1; m <= NM; m++) s.y[m - 1] += 2 * h / (m * m * Math.PI * Math.PI * p * (1 - p)) * Math.sin(m * Math.PI * p);
-    s.on = true;
-    if (!reduce) {
-      var cnt = 4 + Math.floor(vel * 8), nStar = 2 + Math.floor(vel * 4);
+    if (st.fxStr) for (var m = 1; m <= NM; m++) s.y[m - 1] += 2 * h / (m * m * Math.PI * Math.PI * p * (1 - p)) * Math.sin(m * Math.PI * p);
+    if (st.fxStr) s.on = true;
+    if (!reduce && st.fxParts) {
+      var cnt = 2 + Math.floor(vel * 4), nStar = 1 + Math.floor(vel * 2);
       var col = kinds[i] === 2 ? '255,222,150' : kinds[i] === 1 ? '175,222,255' : '190,170,255';
       var px = g.x0 + (g.x1 - g.x0) * p;
-      for (var q = 0; q < cnt && parts.length < 380; q++) {
+      for (var q = 0; q < cnt && parts.length < MAXP; q++) {
         var life = 0.9 + Math.random() * 1.0, an0 = Math.random() * TWO_PI, sp0 = 20 + Math.random() * 110;
         parts.push({ x: px, y: g.y, vx: Math.cos(an0) * sp0, vy: Math.sin(an0) * sp0, life: life, max: life, r: 2 + Math.random() * 2.2, col: col });
       }
@@ -1403,10 +1452,12 @@
     for (i = 0; i < n; i++) {
       if (isHeld(i)) {
         heldFlags[i] = true;
+        if (!st.fxStr) continue;
         s = strState(i);
         if (!s.on) { s.y[0] = 2.6; s.on = true; } // a held string that has no motion yet starts humming
       }
     }
+    if (!st.fxStr) return;
     for (var q = 0; q < nsub; q++) {
       for (i = 0; i < n; i++) {
         s = strs[i]; if (!s || !s.on) continue;
@@ -1442,13 +1493,35 @@
     for (var m = 0; m < NM; m++) d += s.y[m] * Math.sin((m + 1) * Math.PI * u);
     return d;
   }
+  // Each glow and star shape is drawn once into a small image, then stamped. Far cheaper than redrawing paths.
+  var sprites = {};
+  function sprite(kind, col) {
+    var key = kind + col, c = sprites[key];
+    if (c) return c;
+    c = sprites[key] = document.createElement('canvas'); c.width = c.height = 64;
+    var g = c.getContext('2d'), z;
+    g.translate(32, 32); g.fillStyle = g.strokeStyle = 'rgb(' + col + ')';
+    if (kind === 'spark') { // drawn for a radius of 10
+      g.globalAlpha = 0.22; g.beginPath(); g.arc(0, 0, 24, 0, TWO_PI); g.fill();
+      g.globalAlpha = 1; g.beginPath(); g.arc(0, 0, 7, 0, TWO_PI); g.fill();
+      g.lineWidth = 3; g.beginPath(); g.moveTo(-26, 0); g.lineTo(26, 0); g.moveTo(0, -26); g.lineTo(0, 26); g.stroke();
+    } else { // star, drawn for a radius of 18
+      g.globalAlpha = 0.28; g.beginPath(); g.arc(0, 0, 29, 0, TWO_PI); g.fill();
+      g.globalAlpha = 1; g.lineJoin = 'round'; g.lineWidth = 7.5; g.beginPath();
+      for (z = 0; z < 10; z++) {
+        var rr = z % 2 === 0 ? 18 : 9.4, an = -Math.PI / 2 + z * Math.PI / 5;
+        g[z ? 'lineTo' : 'moveTo'](Math.cos(an) * rr, Math.sin(an) * rr);
+      }
+      g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = g.strokeStyle = '#3a2a1a';
+      g.beginPath(); g.arc(-4.3, 0.4, 1.8, 0, TWO_PI); g.arc(4.3, 0.4, 1.8, 0, TWO_PI); g.fill();
+      g.lineWidth = 1.3; g.beginPath(); g.arc(0, 1.8, 2.3, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
+    }
+    return c;
+  }
   function spark(x, y, r, a, col) {
-    hx.fillStyle = 'rgb(' + col + ')'; hx.strokeStyle = 'rgb(' + col + ')';
-    hx.globalAlpha = a * 0.22; hx.beginPath(); hx.arc(x, y, r * 2.4, 0, TWO_PI); hx.fill();
-    hx.globalAlpha = a; hx.beginPath(); hx.arc(x, y, r * 0.7, 0, TWO_PI); hx.fill();
-    hx.lineWidth = 1; hx.beginPath();
-    hx.moveTo(x - r * 2.6, y); hx.lineTo(x + r * 2.6, y); hx.moveTo(x, y - r * 2.6); hx.lineTo(x, y + r * 2.6);
-    hx.stroke(); hx.globalAlpha = 1;
+    var d = r * 6.4;
+    hx.globalAlpha = a; hx.drawImage(sprite('spark', col), x - d / 2, y - d / 2, d, d); hx.globalAlpha = 1;
   }
 
   function drawStrings(t, n) {
@@ -1459,8 +1532,9 @@
       var g = geom[k]; if (!g) continue;
       var s = strs[k], on = !!(s && s.on), e = on ? s.e : 0, kind = kinds[k] || 0;
       var col = kind === 2 ? '255,222,150' : kind === 1 ? '175,222,255' : '150,150,235';
+      var calm = reduce || !st.fxParts;
       var base = kind === 2 ? 0.95 : kind === 1 ? 0.78 : 0.3;
-      var segs = on ? 36 : 8, w = g.x1 - g.x0, shim = reduce ? 0 : 0.45 * (1 + 0.5 * Math.sin(k));
+      var segs = on ? 24 : shim ? 8 : 1, w = g.x1 - g.x0, shim = calm || !st.fxStr ? 0 : 0.45 * (1 + 0.5 * Math.sin(k));
       for (q = 0; q <= segs; q++) {
         var u = q / segs;
         ybuf[q] = g.y + (on ? dispAt(s, u) : 0) + shim * Math.sin(u * Math.PI) * Math.sin(t * 1.4 + k * 0.8 + u * 4);
@@ -1487,65 +1561,47 @@
       hx.beginPath(); hx.moveTo(a.x, a.y); hx.lineTo(b.x, b.y); hx.stroke();
     }
     for (q = 0; q < stars.length; q++) {
-      var st2 = stars[q], r = (st2.kind === 2 ? 2.4 : 1.6) * (1 + 0.9 * st2.e) * (reduce ? 1 : 0.88 + 0.12 * Math.sin(t * 2.2 + st2.j));
+      var st2 = stars[q], r = (st2.kind === 2 ? 2.4 : 1.6) * (1 + 0.9 * st2.e) * (reduce || !st.fxParts ? 1 : 0.88 + 0.12 * Math.sin(t * 2.2 + st2.j));
       spark(st2.x, st2.y, r, 0.75 + 0.25 * st2.e, st2.col);
     }
   }
   var CUTE_COLS = ['255,232,140', '255,184,214', '168,228,255'];
-  // A chubby five-point star with rounded tips, a tiny face, and a tapering glowing trail.
+  // A star with a tiny face and a short glowing tail.
   function cuteStar(p, fade, age) {
-    var R = p.r * (0.7 + 0.3 * fade), tr = p.trail, n = tr.length, a = Math.min(1, fade * 1.6), z;
-    hx.lineCap = 'round'; hx.lineJoin = 'round';
-    for (z = 1; z < n; z++) {
-      var f = z / n;
-      hx.strokeStyle = 'rgba(' + p.col + ',' + (f * f * 0.55 * a).toFixed(3) + ')';
-      hx.lineWidth = Math.max(0.6, R * 0.95 * f);
-      hx.beginPath(); hx.moveTo(tr[z - 1].x, tr[z - 1].y); hx.lineTo(tr[z].x, tr[z].y); hx.stroke();
+    var R = p.r * (0.7 + 0.3 * fade), tr = p.trail, a = Math.min(1, fade * 1.6), d = R * 64 / 18, z;
+    if (tr.length > 1) {
+      hx.globalAlpha = a * 0.35; hx.strokeStyle = 'rgb(' + p.col + ')'; hx.lineWidth = R * 0.6; hx.beginPath(); hx.moveTo(tr[0].x, tr[0].y);
+      for (z = 1; z < tr.length; z++) hx.lineTo(tr[z].x, tr[z].y);
+      hx.stroke();
     }
-    if (n && fade > 0.2) { // a couple of tiny trailing glints
-      for (z = 0; z < n; z += 3) { hx.globalAlpha = 0.5 * a * (z / n); hx.fillStyle = 'rgb(' + p.col + ')'; hx.beginPath(); hx.arc(tr[z].x + Math.sin(z + p.sw) * 2, tr[z].y + Math.cos(z + p.sw) * 2, 0.9, 0, TWO_PI); hx.fill(); }
-    }
-    var rot = -Math.PI / 2 + Math.sin(p.sw + age * 4) * 0.4;
-    hx.globalAlpha = a * 0.28; hx.fillStyle = 'rgb(' + p.col + ')'; hx.beginPath(); hx.arc(p.x, p.y, R * 1.6, 0, TWO_PI); hx.fill();
-    hx.globalAlpha = a; hx.strokeStyle = 'rgb(' + p.col + ')'; hx.lineWidth = R * 0.42; hx.beginPath();
-    for (z = 0; z < 10; z++) {
-      var rr = z % 2 === 0 ? R : R * 0.52, an = rot + z * Math.PI / 5;
-      var sx2 = p.x + Math.cos(an) * rr, sy2 = p.y + Math.sin(an) * rr;
-      if (z === 0) hx.moveTo(sx2, sy2); else hx.lineTo(sx2, sy2);
-    }
-    hx.closePath(); hx.fill(); hx.stroke();
-    if (R > 4.6) { // face, drawn normally so it reads against the bright star
-      hx.globalCompositeOperation = 'source-over'; hx.globalAlpha = a * 0.85; hx.fillStyle = '#3a2a1a';
-      hx.beginPath(); hx.arc(p.x - R * 0.24, p.y + R * 0.02, R * 0.1, 0, TWO_PI); hx.arc(p.x + R * 0.24, p.y + R * 0.02, R * 0.1, 0, TWO_PI); hx.fill();
-      hx.strokeStyle = '#3a2a1a'; hx.lineWidth = Math.max(0.6, R * 0.07);
-      hx.beginPath(); hx.arc(p.x, p.y + R * 0.1, R * 0.13, 0.15 * Math.PI, 0.85 * Math.PI); hx.stroke();
-      hx.globalCompositeOperation = 'lighter';
-    }
-    hx.globalAlpha = 1;
+    hx.globalAlpha = a; hx.globalCompositeOperation = 'source-over';
+    hx.drawImage(sprite('star', p.col), p.x - d / 2, p.y - d / 2, d, d);
+    hx.globalCompositeOperation = 'lighter'; hx.globalAlpha = 1;
   }
   function drawParts(dt) {
+    var drag = Math.pow(0.98, dt * 60);
     for (var q = parts.length - 1; q >= 0; q--) {
       var p = parts[q];
       p.life -= dt;
       if (p.life <= 0) { parts[q] = parts[parts.length - 1]; parts.pop(); continue; }
-      p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.98;
-      if (p.star) p.vy *= 0.98;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= drag;
+      if (p.star) p.vy *= drag;
       var fade = Math.max(0, p.life / p.max);
       if (p.star) {
         p.x += Math.sin(p.sw + p.life * 5) * 5 * dt;
-        p.trail.push({ x: p.x, y: p.y }); if (p.trail.length > 14) p.trail.shift();
+        p.trail.push({ x: p.x, y: p.y }); if (p.trail.length > 6) p.trail.shift();
         cuteStar(p, fade, p.max - p.life);
       } else spark(p.x, p.y, p.r, fade, p.col);
     }
   }
 
   // Night sky: twinkling stars, a few drifting constellations, the odd shooting star.
-  var skyStars = [], skyCons = [], shoot = null, nextShoot = 0, skyW = 0, skyH = 0;
+  var skyStars = [], skyCons = [], shoot = null, nextShoot = 0, skyW = 0, skyH = 0, skyAt = 0;
   var SKY_COLS = ['255,255,255', '200,225,255', '255,236,200', '215,200,255'];
   function buildSky() {
     skyW = window.innerWidth; skyH = window.innerHeight;
     sc.width = Math.round(skyW * DPR); sc.height = Math.round(skyH * DPR);
-    var cnt = Math.max(70, Math.min(260, Math.round(skyW * skyH / 7000)));
+    var cnt = Math.max(50, Math.min(120, Math.round(skyW * skyH / 9000)));
     skyStars = []; skyCons = [];
     for (var i = 0; i < cnt; i++) {
       skyStars.push({ x: Math.random() * skyW, y: Math.random() * skyH, r: 0.4 + Math.pow(Math.random(), 3) * 1.5, ph: Math.random() * TWO_PI, sp: 0.5 + Math.random() * 1.8, col: SKY_COLS[Math.floor(Math.random() * SKY_COLS.length)] });
@@ -1559,14 +1615,15 @@
       }
       skyCons.push(pts);
     }
+    skyAt = 0;
   }
   function drawSky(t, dt) {
     sx.setTransform(DPR, 0, 0, DPR, 0, 0); sx.clearRect(0, 0, skyW, skyH);
-    var i, s;
+    var i, s, calm = reduce || !st.fxParts;
     for (i = 0; i < skyStars.length; i++) {
       s = skyStars[i];
-      sx.globalAlpha = reduce ? 0.7 : 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * s.sp + s.ph));
-      sx.fillStyle = 'rgb(' + s.col + ')'; sx.beginPath(); sx.arc(s.x, s.y, s.r, 0, TWO_PI); sx.fill();
+      sx.globalAlpha = calm ? 0.7 : 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * s.sp + s.ph));
+      sx.fillStyle = 'rgb(' + s.col + ')'; sx.fillRect(s.x - s.r, s.y - s.r, s.r * 2, s.r * 2);
     }
     sx.lineWidth = 1;
     for (i = 0; i < skyCons.length; i++) {
@@ -1575,11 +1632,11 @@
       for (var q = 1; q < pts.length; q++) sx.lineTo(pts[q].x, pts[q].y);
       sx.stroke();
       for (q = 0; q < pts.length; q++) {
-        sx.globalAlpha = reduce ? 0.9 : 0.6 + 0.4 * Math.sin(t * 1.3 + pts[q].ph);
+        sx.globalAlpha = calm ? 0.9 : 0.6 + 0.4 * Math.sin(t * 1.3 + pts[q].ph);
         sx.fillStyle = '#e8eeff'; sx.beginPath(); sx.arc(pts[q].x, pts[q].y, pts[q].r, 0, TWO_PI); sx.fill();
       }
     }
-    if (!reduce) {
+    if (!calm) {
       if (!shoot && t > nextShoot) {
         shoot = { x: Math.random() * skyW * 0.7, y: Math.random() * skyH * 0.35, vx: 420 + Math.random() * 260, vy: 180 + Math.random() * 140, life: 0.9 };
         nextShoot = t + 8 + Math.random() * 10;
@@ -1597,17 +1654,26 @@
     sx.globalAlpha = 1;
   }
 
+  var harpAt = 0;
   function frame(ts) {
     if (document.hidden) { running = false; return; }
-    var dt = Math.min(0.05, lastTs ? (ts - lastTs) / 1000 : 0.016); lastTs = ts;
-    var t = ts / 1000; frameN++;
-    var w = plate.clientWidth, h = plate.clientHeight;
-    if (w !== pW || h !== pH) { pW = w; pH = h; hc.width = Math.round(w * DPR); hc.height = Math.round(h * DPR); geomDirty = true; }
-    hx.setTransform(DPR, 0, 0, DPR, 0, 0); hx.globalCompositeOperation = 'source-over'; hx.clearRect(0, 0, pW, pH);
-    var n = S.midis.length;
-    angelTick(); simulate(dt, n); emitHeld(dt, n); drawStrings(t, n); drawParts(dt);
-    if (frameN % 2 === 0) drawSky(t, dt * 2);
     requestAnimationFrame(frame);
+    if (lastTs && ts - lastTs < 14) return; // 60 fps is plenty, even on 120 Hz screens
+    var dt = Math.min(0.05, lastTs ? (ts - lastTs) / 1000 : 0.016); lastTs = ts;
+    var t = ts / 1000, n = S.midis.length, i, busy = parts.length > 0;
+    var w = plate.clientWidth, h = plate.clientHeight, resized = w !== pW || h !== pH;
+    if (resized) { pW = w; pH = h; hc.width = Math.round(w * DPR); hc.height = Math.round(h * DPR); geomDirty = true; }
+    angelTick(); simulate(dt, n); emitHeld(dt, n);
+    for (i = 0; i < n && !busy; i++) busy = !!(strs[i] && strs[i].on);
+    // full speed only while something is moving; otherwise 10 redraws a second
+    if (busy || resized || parts.length || ts - harpAt > 100) {
+      harpAt = busy ? 0 : ts; // one more frame after motion ends, to wipe it
+      hx.setTransform(DPR, 0, 0, DPR, 0, 0); hx.globalCompositeOperation = 'source-over'; hx.clearRect(0, 0, pW, pH);
+      drawStrings(t, n); drawParts(dt);
+    }
+    if (!skyAt || (!reduce && st.fxParts && (shoot || ts - skyAt > 125))) {
+      drawSky(t, skyAt ? Math.min(0.15, (ts - skyAt) / 1000) : 0); skyAt = ts;
+    }
   }
   function startLoop() { if (running) return; running = true; lastTs = 0; requestAnimationFrame(frame); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) startLoop(); });
@@ -1722,6 +1788,19 @@
     if (!st.angels) hush(); else { ensureAudio(); whenReady(sing); }
   });
   showAngel();
+
+  // Effect switches
+  function showFx() {
+    [['fxparts', st.fxParts], ['fxstr', st.fxStr]].forEach(function (f) {
+      var b = $(f[0]); b.setAttribute('aria-pressed', f[1] ? 'true' : 'false'); b.textContent = f[1] ? 'On' : 'Off';
+    });
+    document.documentElement.classList.toggle('nofx', !st.fxParts);
+    if (!st.fxParts) { parts.length = 0; shoot = null; }
+    if (!st.fxStr) strs = [];
+    skyAt = 0; harpAt = 0;
+  }
+  $('fxparts').addEventListener('click', function () { st.fxParts = !st.fxParts; showFx(); save(); });
+  $('fxstr').addEventListener('click', function () { st.fxStr = !st.fxStr; showFx(); save(); });
 
   // Settings
   gear.addEventListener('click', function () {
@@ -2002,10 +2081,11 @@
   renderChords();
   renderAll();
   buildSynthUI();
-  buildSky(); drawSky(0, 0); startLoop();
+  buildSky(); showFx(); startLoop();
   requestAnimationFrame(function () {
     var on = chordgrid.querySelector('.ck.on');
     if (on) chordgrid.scrollTop = Math.max(0, on.offsetTop - (chordgrid.clientHeight - on.offsetHeight) / 2);
+    syncSlide();
   });
 })();
 </script>
